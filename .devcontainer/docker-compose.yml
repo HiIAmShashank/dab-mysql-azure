@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ../..:/workspaces:cached
+      - /var/run/docker.sock:/var/run/docker-host.sock
+    command: sleep infinity
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: <your-pass-here>
+      MYSQL_DATABASE: SalesLT
+      MYSQL_USER: dabuser
+      MYSQL_PASSWORD: <your-pass-here>
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../database:/docker-entrypoint-initdb.d
+    command: --default-authentication-plugin=mysql_native_password
+
+  dab:
+    build:
+      context: ..
+      dockerfile: src/api/Dockerfile
+    environment:
+      MYSQL_CONNECTION_STRING: "Server=mysql;Database=SalesLT;Uid=dabuser;Pwd=<your-pass-here>;"
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mysql
+
+volumes:
+  mysql-data:

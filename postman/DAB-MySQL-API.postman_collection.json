@@ -1,0 +1,449 @@
+{
+  "info": {
+    "name": "DAB MySQL API",
+    "description": "Complete API collection for testing Data API Builder with MySQL",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Info",
+      "item": [
+        {
+          "name": "API Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api",
+              "host": ["{{baseUrl}}"],
+              "path": ["api"]
+            }
+          }
+        },
+        {
+          "name": "GraphQL Schema",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query IntrospectionQuery { __schema { types { name } } }\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products - REST",
+      "item": [
+        {
+          "name": "Get All Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Product",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product"]
+            }
+          }
+        },
+        {
+          "name": "Get Product by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Product/id/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product", "id", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Products with Filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Product?$filter=Color eq 'Black'",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product"],
+              "query": [
+                {
+                  "key": "$filter",
+                  "value": "Color eq 'Black'"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Products with Select",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Product?$select=ProductID,Name,ListPrice",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product"],
+              "query": [
+                {
+                  "key": "$select",
+                  "value": "ProductID,Name,ListPrice"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Products with Ordering",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Product?$orderby=ListPrice desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product"],
+              "query": [
+                {
+                  "key": "$orderby",
+                  "value": "ListPrice desc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Products with Pagination",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Product?$first=5&$after=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product"],
+              "query": [
+                {
+                  "key": "$first",
+                  "value": "5"
+                },
+                {
+                  "key": "$after",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"Test Product\",\n  \"ProductNumber\": \"TP-001\",\n  \"Color\": \"Blue\",\n  \"StandardCost\": 100.00,\n  \"ListPrice\": 199.99,\n  \"SellStartDate\": \"2024-01-01T00:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Product",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product"]
+            }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProductID\": 1,\n  \"Name\": \"Updated Product Name\",\n  \"ProductNumber\": \"BK-M82B-42\",\n  \"Color\": \"Red\",\n  \"StandardCost\": 1898.0944,\n  \"ListPrice\": 3499.99,\n  \"Size\": \"42\",\n  \"Weight\": 20.77,\n  \"ProductCategoryID\": 5,\n  \"ProductModelID\": 1,\n  \"SellStartDate\": \"2008-04-30T00:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Product/id/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product", "id", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/Product/id/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "Product", "id", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ProductCategory - REST",
+      "item": [
+        {
+          "name": "Get All Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ProductCategory",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "ProductCategory"]
+            }
+          }
+        },
+        {
+          "name": "Get Category by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ProductCategory/id/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "ProductCategory", "id", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"New Category\",\n  \"ParentProductCategoryID\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/ProductCategory",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "ProductCategory"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ProductModel - REST",
+      "item": [
+        {
+          "name": "Get All Models",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ProductModel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "ProductModel"]
+            }
+          }
+        },
+        {
+          "name": "Get Model by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ProductModel/id/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "ProductModel", "id", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "GraphQL Queries",
+      "item": [
+        {
+          "name": "Get All Products",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { products { items { ProductID Name ProductNumber Color ListPrice } } }\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Get Product by ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query($id: Int!) { product_by_pk(ProductID: $id) { ProductID Name ProductNumber Color ListPrice StandardCost Size Weight } }\",\n  \"variables\": {\n    \"id\": 1\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Get Products with Filter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { products(filter: { Color: { eq: \\\"Black\\\" } }) { items { ProductID Name Color ListPrice } } }\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Get Categories with Products",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { productCategories { items { ProductCategoryID Name products { items { ProductID Name ListPrice } } } } }\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "GraphQL Mutations",
+      "item": [
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation($item: CreateProductInput!) { createProduct(item: $item) { ProductID Name ProductNumber ListPrice } }\",\n  \"variables\": {\n    \"item\": {\n      \"Name\": \"GraphQL Test Product\",\n      \"ProductNumber\": \"GQL-001\",\n      \"Color\": \"Green\",\n      \"StandardCost\": 150.00,\n      \"ListPrice\": 299.99,\n      \"SellStartDate\": \"2024-01-01T00:00:00\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation($id: Int!, $item: UpdateProductInput!) { updateProduct(ProductID: $id, item: $item) { ProductID Name ListPrice } }\",\n  \"variables\": {\n    \"id\": 1,\n    \"item\": {\n      \"Name\": \"Updated via GraphQL\",\n      \"ListPrice\": 3999.99\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation($id: Int!) { deleteProduct(ProductID: $id) { ProductID } }\",\n  \"variables\": {\n    \"id\": 1\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
