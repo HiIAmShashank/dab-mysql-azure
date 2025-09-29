@@ -2,7 +2,7 @@
 .azure/
 *.env
 CLAUDE.md
-
+.claude/
 # Local environment files
 .env.local
 .env.development.local
