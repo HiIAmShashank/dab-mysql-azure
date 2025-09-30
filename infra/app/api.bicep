@@ -17,8 +17,8 @@ param containerRegistryName string
 @secure()
 param mysqlConnectionString string
 
-@description('The name of the key vault')
-param keyVaultName string
+@description('The image name for the API container')
+param imageName string = ''
 
 resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2022-03-01' existing = {
   name: containerAppsEnvironmentName
@@ -28,23 +28,12 @@ resource containerRegistry 'Microsoft.ContainerRegistry/registries@2022-02-01-pr
   name: containerRegistryName
 }
 
-resource keyVault 'Microsoft.KeyVault/vaults@2022-07-01' existing = {
-  name: keyVaultName
-}
-
-// Store MySQL connection string in Key Vault
-resource mysqlConnectionSecret 'Microsoft.KeyVault/vaults/secrets@2022-07-01' = {
-  parent: keyVault
-  name: 'mysql-connection-string'
-  properties: {
-    value: mysqlConnectionString
-  }
-}
-
 resource apiContainerApp 'Microsoft.App/containerApps@2022-03-01' = {
   name: name
   location: location
-  tags: tags
+  tags: union(tags, {
+    'azd-service-name': 'api'
+  })
   identity: {
     type: 'SystemAssigned'
   }
@@ -53,20 +42,19 @@ resource apiContainerApp 'Microsoft.App/containerApps@2022-03-01' = {
     configuration: {
       secrets: [
         {
-          name: 'registry-password'
+          name: 'registrypassword'
           value: containerRegistry.listCredentials().passwords[0].value
         }
         {
-          name: 'mysql-connection-string'
-          keyVaultUrl: mysqlConnectionSecret.properties.secretUri
-          identity: 'system'
+          name: 'mysqlconnectionstring'
+          value: mysqlConnectionString
         }
       ]
       registries: [
         {
           server: containerRegistry.properties.loginServer
           username: containerRegistry.listCredentials().username
-          passwordSecretRef: 'registry-password'
+          passwordSecretRef: 'registrypassword'
         }
       ]
       ingress: {
@@ -85,28 +73,28 @@ resource apiContainerApp 'Microsoft.App/containerApps@2022-03-01' = {
       containers: [
         {
           name: 'api'
-          image: 'mcr.microsoft.com/azure-databases/data-api-builder:latest'
+          image: !empty(imageName) ? imageName : 'mcr.microsoft.com/azure-databases/data-api-builder:latest'
           env: [
             {
               name: 'MYSQL_CONNECTION_STRING'
-              secretRef: 'mysql-connection-string'
+              secretRef: 'mysqlconnectionstring'
             }
           ]
           resources: {
-            cpu: json('0.5')
-            memory: '1.0Gi'
+            cpu: json('0.25')
+            memory: '0.5Gi'
           }
         }
       ]
       scale: {
-        minReplicas: 1
-        maxReplicas: 3
+        minReplicas: 0
+        maxReplicas: 1
         rules: [
           {
             name: 'http-scaling-rule'
             http: {
               metadata: {
-                concurrentRequests: '30'
+                concurrentRequests: '10'
               }
             }
           }
@@ -116,22 +104,8 @@ resource apiContainerApp 'Microsoft.App/containerApps@2022-03-01' = {
   }
 }
 
-// Grant Key Vault access to the container app's managed identity
-resource keyVaultAccessPolicy 'Microsoft.KeyVault/vaults/accessPolicies@2022-07-01' = {
-  parent: keyVault
-  name: 'add'
-  properties: {
-    accessPolicies: [
-      {
-        tenantId: subscription().tenantId
-        objectId: apiContainerApp.identity.principalId
-        permissions: {
-          secrets: ['get']
-        }
-      }
-    ]
-  }
-}
+// Note: MySQL connection string is stored directly in Container Apps secrets
+// which are encrypted at rest by Azure.
 
 output name string = apiContainerApp.name
 output uri string = 'https://${apiContainerApp.properties.configuration.ingress.fqdn}'

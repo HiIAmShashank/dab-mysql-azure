@@ -1,269 +1,518 @@
-# DAB MySQL Quickstart
+# Data API Builder for Azure MySQL
 
-A complete Data API Builder (DAB) quickstart template for MySQL, designed for API-only deployment. This project automatically generates both REST and GraphQL APIs over a MySQL database using Microsoft's Data API Builder.
+A complete Data API Builder (DAB) deployment for Azure Container Apps. This project automatically generates both REST and GraphQL APIs over your existing Azure MySQL database using Microsoft's Data API Builder.
 
 ## 🚀 What This Project Does
 
 This is a **backend-as-a-service** solution that:
 
 - ✅ **Auto-generates REST & GraphQL APIs** from your MySQL database schema
-- ✅ **Complete local development environment** with MySQL in Docker containers
-- ✅ **No frontend dependencies** - pure API deployment ready for any client
-- ✅ **Sample AdventureWorks database** with products, categories, and models
-- ✅ **Azure-ready infrastructure** templates for production deployment
+- ✅ **Deploys to Azure Container Apps** with auto-scaling (scales to zero!)
+- ✅ **Cost-optimized infrastructure** (~$5-7/month, $0 when idle)
+- ✅ **Connects to existing Azure MySQL** - no database deployment needed
+- ✅ **Secure secret management** with encrypted Container Apps secrets
 
-### API Endpoints Available
+---
 
-**REST API** (http://localhost:5000/api):
-- `GET /api/Product` - List all products
-- `GET /api/Product/id/{id}` - Get specific product
-- `GET /api/ProductCategory` - Product categories
-- `GET /api/ProductModel` - Product models
-- Full CRUD operations on all entities
+## 📋 Table of Contents
 
-**GraphQL API** (http://localhost:5000/graphql):
-- Single endpoint with full query/mutation support
-- Schema introspection enabled
-- Real-time subscriptions support
+1. [Prerequisites](#prerequisites)
+2. [Quick Start - Azure Deployment](#quick-start---azure-deployment)
+3. [Local Development](#local-development)
+4. [API Endpoints](#api-endpoints)
+5. [Architecture Overview](#architecture-overview)
+6. [Cost Information](#cost-information)
+7. [Configuration](#configuration)
+8. [Managing Deployments](#managing-deployments)
+9. [Cleanup](#cleanup)
+10. [Troubleshooting](#troubleshooting)
 
-### Sample GraphQL Query
-```graphql
+---
+
+## Prerequisites
+
+- [Azure CLI](https://docs.microsoft.com/en-us/cli/azure/install-azure-cli) installed and logged in
+- [Azure Developer CLI (azd)](https://docs.microsoft.com/en-us/azure/developer/azure-developer-cli/install-azd) installed
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) running (for local builds)
+- An existing **Azure MySQL database** with the SalesLT schema
+- MySQL connection details (server, username, password)
+
+---
+
+## Quick Start - Azure Deployment
+
+### Step 1: Prepare Your MySQL Connection String
+
+Convert your MySQL connection details to a connection string format:
+
+**From your terminal command**:
+\`\`\`bash
+mysql -h <server url> -u <username> -p<password> --ssl-mode=REQUIRED --ssl-ca=<path-to-cert.pem>
+\`\`\`
+
+**To connection string format** (for Container Apps):
+\`\`\`
+Server=<server url>;Database=SalesLT;Uid=<username>;Pwd=<password>;SslMode=Required;
+\`\`\`
+
+**Important**: For Azure MySQL Flexible Server, you typically **do NOT need** the \`SslCa\` parameter in Container Apps. The DigiCert Global Root G2 certificate is already trusted by the container. Simply use \`SslMode=Required\`.
+
+**Example**:
+\`\`\`
+Server=myserver.mysql.database.azure.com;Database=SalesLT;Uid=myuser@myserver;Pwd=mypassword;SslMode=Required;
+\`\`\`
+
+### Step 2: Initialize and Configure
+
+\`\`\`bash
+# Clone or navigate to your project directory
+cd dab-mysql-azure
+
+# Initialize azd (first time only)
+azd init
+
+# Set your MySQL connection string
+azd env set MYSQL_CONNECTION_STRING "Server=<your-server>;Database=SalesLT;Uid=<username>;Pwd=<password>;SslMode=Required;"
+\`\`\`
+
+**Optional: Customize Resource Names**
+
+\`\`\`bash
+azd env set AZURE_RESOURCE_GROUP_NAME "rg-myapp-prod"
+azd env set AZURE_CONTAINER_APP_NAME "ca-myapp-api"
+azd env set AZURE_CONTAINER_REGISTRY_NAME "crmyappprod"  # No hyphens!
+\`\`\`
+
+### Step 3: Deploy to Azure
+
+\`\`\`bash
+# Deploy everything (infrastructure + application)
+azd up
+\`\`\`
+
+### Step 4: Get Your API URL
+
+\`\`\`bash
+azd env get-values | grep API_BASE_URL
+\`\`\`
+
+### Step 5: Test Your API
+
+\`\`\`bash
+# Test REST API
+curl https://<your-api-url>/api/Product
+
+# Test GraphQL API
+curl -X POST https://<your-api-url>/graphql \\
+  -H "Content-Type: application/json" \\
+  -d '{"query": "{ products { items { ProductID Name ListPrice } } }"}'
+\`\`\`
+
+---
+
+## Local Development
+
+### Setup Dev Container
+
+\`\`\`bash
+# Open in VS Code
+code .
+
+# Press F1 > "Dev Containers: Reopen in Container"
+
+# Set connection string
+export MYSQL_CONNECTION_STRING="Server=<your-server>;Database=SalesLT;Uid=<username>;Pwd=<password>;SslMode=Required;"
+
+# Start DAB server
+cd src/api
+dab start --config dab-config.json
+\`\`\`
+
+Test locally at:
+- REST: http://localhost:5000/api
+- GraphQL: http://localhost:5000/graphql
+
+---
+
+## API Endpoints
+
+### REST API
+
+\`\`\`bash
+# Get all products
+GET /api/Product
+
+# Get specific product
+GET /api/Product/id/{id}
+
+# Create product
+POST /api/Product
+
+# Update product
+PUT /api/Product/id/{id}
+
+# Delete product
+DELETE /api/Product/id/{id}
+\`\`\`
+
+### GraphQL API
+
+\`\`\`graphql
+# Simple query
 query {
   products {
     items {
       ProductID
       Name
-      ProductNumber
-      Color
       ListPrice
     }
   }
 }
-```
-
-### Database Schema
-
-The project includes a MySQL version of AdventureWorks sample data:
-
-- **Product** (295 items): Main product catalog with pricing, colors, categories
-- **ProductCategory** (41 items): Hierarchical product categories
-- **ProductModel** (128 items): Product model information with manufacturing details
-
-## 📋 Prerequisites
-
-- [Visual Studio Code](https://code.visualstudio.com/) with Dev Containers extension
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running)
-
-## ⚡ Quick Start - Local Development
-
-1. **Clone and Open**:
-   ```bash
-   git clone <your-repo>
-   cd dabmysql
-   code .
-   ```
-
-2. **Open in Dev Container**:
-   - Press `F1` and select "Dev Containers: Reopen in Container"
-   - Wait 3-5 minutes for initial build and MySQL setup
-
-3. **Verify Database**:
-   ```bash
-   mysql -h mysql -u dabuser -p<your-pass-here> SalesLT
-   SHOW TABLES;
-   SELECT COUNT(*) FROM Product;
-   exit
-   ```
-
-4. **Start the API Server**:
-   ```bash
-   cd src/api
-   dab start --config dab-config.json
-   ```
-
-5. **Test Your APIs**:
-   - **REST**: http://localhost:5000/api/Product
-   - **GraphQL**: http://localhost:5000/graphql
-   - **API Documentation**: http://localhost:5000/api (shows available endpoints)
-
-## 🧪 Testing with Sample Requests
-
-### REST API Examples
-```bash
-# Get all products
-curl http://localhost:5000/api/Product
-
-# Get specific product
-curl http://localhost:5000/api/Product/id/1
-
-# Get products by category
-curl "http://localhost:5000/api/Product?\$filter=ProductCategoryID eq 1"
-
-# Create a new product
-curl -X POST http://localhost:5000/api/Product \
-  -H "Content-Type: application/json" \
-  -d '{
-    "Name": "Test Product",
-    "ProductNumber": "TP-001",
-    "ListPrice": 99.99,
-    "ProductCategoryID": 1
-  }'
-```
-
-### GraphQL Examples
-```bash
-# Simple query
-curl -X POST http://localhost:5000/graphql \
-  -H "Content-Type: application/json" \
-  -d '{"query": "{ products { items { ProductID Name ListPrice } } }"}'
 
 # Query with filtering
-curl -X POST http://localhost:5000/graphql \
-  -H "Content-Type: application/json" \
-  -d '{
-    "query": "query GetProductsByCategory($categoryId: Int) {
-      products(filter: { ProductCategoryID: { eq: $categoryId } }) {
-        items { ProductID Name ListPrice Color }
-      }
-    }",
-    "variables": { "categoryId": 1 }
-  }'
-```
+query GetProductsByCategory($categoryId: Int) {
+  products(filter: { ProductCategoryID: { eq: $categoryId } }) {
+    items {
+      ProductID
+      Name
+      ListPrice
+    }
+  }
+}
+\`\`\`
 
-## 🛠️ Development Features
+---
 
-### Built-in Tools
-- **Hot reload**: Changes to DAB config auto-restart the server
-- **Debug mode**: `dab start --config dab-config.json --LogLevel Debug`
-- **Schema validation**: `dab validate --config dab-config.json`
-- **MySQL client**: Direct database access via `mysql` command
+## Architecture Overview
+
+### Infrastructure Components
+
+- **Azure Container Apps** - Hosts the DAB API service
+  - Scales to zero when idle ($0 cost!)
+  - Auto-scales from 0-1 replicas based on load
+  - 0.25 vCPU, 0.5 GiB RAM
+- **Container Apps Environment** - Hosting infrastructure (~$0.50-2/month)
+- **Azure Container Registry** - Stores container images (~$5/month)
+- **Log Analytics Workspace** - Monitoring and logging (free tier eligible)
+
+**Note**: This deployment does NOT create a MySQL database. It connects to your existing Azure MySQL instance.
+
+### Secret Management
+
+- Connection string stored as encrypted Container Apps secret
+- Passed as secure Bicep parameter (\`@secure()\`)
+- Not visible in Azure Portal or logs
+- Only accessible to running container
 
 ### Project Structure
-```
-dabmysql/
-├── .devcontainer/          # Dev container configuration
-├── src/api/                # DAB API configuration and Dockerfile
-├── database/               # MySQL schema and seed data
-├── infra/                  # Azure infrastructure templates
-├── postman/                # API testing collections
-└── README.md               # This file
-```
 
-### Configuration Files
-- **dab-config.json**: Data API Builder configuration
-- **docker-compose.yml**: Local development services (MySQL + app)
-- **schema.sql** & **seed.sql**: Database structure and sample data
+\`\`\`
+dab-mysql-azure/
+├── src/api/
+│   ├── dab-config.json       # DAB configuration
+│   └── Dockerfile             # Container definition
+├── infra/
+│   ├── main.bicep             # Main infrastructure
+│   └── app/api.bicep          # Container App config
+├── .devcontainer/             # Dev container setup
+├── azure.yaml                 # Azure Developer CLI config
+├── CLAUDE.md                  # AI assistant guidance
+└── README.md                  # This file
+\`\`\`
 
-## 🔧 Troubleshooting
+---
 
-### Common Issues
+## Cost Information
 
-**Dev container won't start**:
-```bash
-# Rebuild the container
-F1 > "Dev Containers: Rebuild Container"
-```
+### Monthly Cost Estimate
 
-**MySQL connection fails**:
-```bash
-# Check container status
-docker ps
+| Component | Cost |
+|-----------|------|
+| Container Apps | $0 when idle |
+| Container Apps Environment | ~$0.50-2 |
+| Container Registry | ~$5 |
+| Log Analytics | $0 (free tier) |
+| **Total** | **~$5-7/month** |
 
-# View MySQL logs
-docker logs devcontainer-mysql-1
-```
+### Scale-to-Zero Benefits
 
-**DAB API returns 500 errors**:
-```bash
-# Validate configuration
+- **No traffic**: 0 replicas = $0 compute cost
+- **First request**: Starts in 2-5 seconds
+- **Active**: Processes requests normally
+- **Idle**: Scales back to 0
+
+Perfect for development, testing, and low-traffic APIs!
+
+---
+
+## Configuration
+
+### Customize DAB Configuration
+
+Edit \`src/api/dab-config.json\`:
+
+\`\`\`json
+{
+  "entities": {
+    "YourTable": {
+      "source": "TableName",
+      "permissions": [
+        {
+          "actions": ["read"],
+          "role": "anonymous"
+        }
+      ]
+    }
+  }
+}
+\`\`\`
+
+After changes:
+\`\`\`bash
+dab validate --config dab-config.json
+azd deploy
+\`\`\`
+
+### Customize Resource Names
+
+\`\`\`bash
+azd env set AZURE_RESOURCE_GROUP_NAME "rg-myapp-prod"
+azd env set AZURE_CONTAINER_APP_NAME "ca-myapp-api"
+azd env set AZURE_CONTAINER_REGISTRY_NAME "crmyappprod"  # No hyphens!
+azd env set AZURE_LOG_ANALYTICS_NAME "log-myapp-prod"
+\`\`\`
+
+**Naming constraints**:
+- Container Registry: Alphanumeric only (5-50 chars, no hyphens)
+- Others: Can use hyphens
+
+---
+
+## Managing Deployments
+
+### Update Application
+
+\`\`\`bash
+# After modifying dab-config.json or Dockerfile
+azd deploy
+\`\`\`
+
+### Update Infrastructure
+
+\`\`\`bash
+# After modifying Bicep templates
+azd provision
+\`\`\`
+
+### Deploy Everything
+
+\`\`\`bash
+azd up
+\`\`\`
+
+### View Logs
+
+\`\`\`bash
+# View logs
+azd logs
+
+# Or use Azure CLI
+az containerapp logs show --name <app-name> --resource-group <rg-name> --follow
+\`\`\`
+
+### Rotate Connection String
+
+\`\`\`bash
+azd env set MYSQL_CONNECTION_STRING "Server=<new-server>;..."
+azd deploy
+\`\`\`
+
+---
+
+## Cleanup
+
+### Complete Cleanup (Recommended)
+
+\`\`\`bash
+azd down --force --purge
+\`\`\`
+
+**What this does**:
+- ✅ Deletes all Azure resources
+- ✅ Purges soft-deleted resources
+- ✅ No confirmation prompts
+- ✅ Cost after cleanup: **$0/month**
+
+**Note**: Your external MySQL database is NOT affected.
+
+### Verify Cleanup
+
+\`\`\`bash
+az group exists --name <resource-group-name>
+# Should return: false
+\`\`\`
+
+---
+
+## Troubleshooting
+
+### Connection String Issues
+
+Ensure format is correct:
+\`\`\`
+Server=<hostname>;Database=SalesLT;Uid=<user>;Pwd=<pass>;SslMode=Required;
+\`\`\`
+
+### API Returns 500 Errors
+
+\`\`\`bash
+# Validate DAB config
 cd src/api
 dab validate --config dab-config.json
 
-# Run in debug mode
-dab start --config dab-config.json --LogLevel Debug
-```
+# Check logs
+azd logs
+\`\`\`
 
-**Port already in use**:
-```bash
-# Stop existing containers
-docker-compose down
+### SSL Connection Errors
 
-# Check what's using port 5000 or 3306
-lsof -i :5000
-lsof -i :3306
-```
+For Azure MySQL, you typically don't need the certificate path. Just use:
+\`\`\`
+SslMode=Required;
+\`\`\`
 
-## 🧪 Testing with Postman
+### Cold Start Takes Too Long
 
-1. **Import Collection**: Import `postman/DAB-MySQL-API.postman_collection.json`
-2. **Set Environment**: Use `postman/Local-Environment.postman_environment.json`
-3. **Update Variables**: Set `baseUrl` to `http://localhost:5000`
-4. **Run Tests**: Try the "Get All Products" request first
+This is expected when scaled to zero. First request takes 2-5 seconds.
 
-## 🌐 Frontend Integration Examples
+**To keep instance running** (costs more):
+Edit \`infra/app/api.bicep\`:
+\`\`\`bicep
+minReplicas: 1  # Change from 0
+\`\`\`
 
-Since this is an API-only deployment, you can integrate with any frontend:
+### Docker Build Fails
+
+Ensure Docker is running:
+\`\`\`bash
+docker ps
+\`\`\`
+
+### Deploy Fails with "Resource not found"
+
+\`\`\`bash
+# Provision infrastructure first
+azd provision
+azd deploy
+\`\`\`
+
+---
+
+## Testing with Postman
+
+Import collections from \`postman/\` directory:
+- \`DAB-MySQL-API.postman_collection.json\` - API test suite
+- \`Local-Environment.postman_environment.json\` - Local setup
+- \`Azure-Environment.postman_environment.json\` - Azure setup
+
+Update \`baseUrl\` variable to match your deployment.
+
+---
+
+## Frontend Integration Examples
 
 ### React/Next.js
-```javascript
-const API_BASE = 'http://localhost:5000';
+\`\`\`javascript
+const API_BASE = 'https://<your-api-url>';
 
-// Fetch products
-const products = await fetch(`${API_BASE}/api/Product`).then(r => r.json());
+// REST API
+const products = await fetch(\`\${API_BASE}/api/Product\`).then(r => r.json());
 
-// GraphQL with fetch
-const graphqlQuery = await fetch(`${API_BASE}/graphql`, {
+// GraphQL
+const data = await fetch(\`\${API_BASE}/graphql\`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
     query: '{ products { items { ProductID Name ListPrice } } }'
   })
 }).then(r => r.json());
-```
+\`\`\`
 
 ### Vue.js
-```javascript
-// Using axios
-const products = await axios.get(`${API_BASE}/api/Product`);
-```
+\`\`\`javascript
+const products = await axios.get(\`\${API_BASE}/api/Product\`);
+\`\`\`
 
 ### Angular
-```typescript
-// Using HttpClient
-constructor(private http: HttpClient) {}
-
+\`\`\`typescript
 getProducts() {
-  return this.http.get(`${API_BASE}/api/Product`);
+  return this.http.get(\`\${API_BASE}/api/Product\`);
 }
-```
-
-## 🎯 Coming Soon
-
-### Azure Cloud Deployment
-- **One-command deployment** with Azure Developer CLI (`azd up`)
-- **Azure Container Apps** hosting with auto-scaling
-- **Azure Database for MySQL** Flexible Server
-- **Azure Key Vault** for secure credential management
-- **Production-ready configuration** with authentication and CORS restrictions
-- **Monitoring and logging** with Application Insights
-
-### Additional Features
-- **Authentication integration** with Azure AD and custom providers
-- **Advanced querying** with OData filters and GraphQL subscriptions
-- **Performance optimization** guides and caching strategies
-- **CI/CD pipeline** templates for automated deployments
-
-## 📚 Resources
-
-- [Data API Builder Documentation](https://learn.microsoft.com/azure/data-api-builder/)
-- [Azure Database for MySQL](https://learn.microsoft.com/azure/mysql/)
-- [GraphQL Best Practices](https://graphql.org/learn/best-practices/)
-- [REST API Design Guidelines](https://docs.microsoft.com/azure/architecture/best-practices/api-design)
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) file for details.
+\`\`\`
 
 ---
 
-**Ready to build?** Start with the Quick Start section above and have your API running in under 5 minutes! 🚀
+## Advanced Configuration
+
+### Increase Resources
+
+Edit \`infra/app/api.bicep\`:
+\`\`\`bicep
+resources: {
+  cpu: json('0.5')      # Increase from 0.25
+  memory: '1.0Gi'       # Increase from 0.5Gi
+}
+\`\`\`
+
+### Keep Instance Always Running
+
+\`\`\`bicep
+scale: {
+  minReplicas: 1        # Change from 0
+  maxReplicas: 3
+}
+\`\`\`
+
+After changes: \`azd provision\`
+
+---
+
+## Security Best Practices
+
+### Production Checklist
+
+- [ ] Restrict CORS origins in \`dab-config.json\`
+- [ ] Implement authentication (Azure AD, JWT)
+- [ ] Configure role-based access control
+- [ ] Set up budget alerts
+- [ ] Configure MySQL firewall rules
+- [ ] Use SSL/TLS for database connections
+- [ ] Regularly rotate connection strings
+
+### Restrict CORS
+
+Edit \`src/api/dab-config.json\`:
+\`\`\`json
+{
+  "runtime": {
+    "host": {
+      "cors": {
+        "origins": ["https://yourdomain.com"]
+      }
+    }
+  }
+}
+\`\`\`
+
+---
+
+## Resources
+
+- [Data API Builder Docs](https://learn.microsoft.com/azure/data-api-builder/)
+- [Azure Container Apps Docs](https://learn.microsoft.com/azure/container-apps/)
+- [Azure MySQL Docs](https://learn.microsoft.com/azure/mysql/)
+- [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/)
+
+---
+
+**Ready to deploy?** Start with the [Quick Start](#quick-start---azure-deployment) section! 🚀

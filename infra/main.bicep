@@ -15,18 +15,12 @@ param containerRegistryName string = ''
 param logAnalyticsName string = ''
 param resourceGroupName string = ''
 
-@description('MySQL server administrator login name')
-param mysqlAdminUsername string = 'mysqladmin'
-
-@description('MySQL server administrator password')
+@description('External MySQL connection string')
 @secure()
-param mysqlAdminPassword string
+param mysqlConnectionString string
 
-@description('MySQL server name')
-param mysqlServerName string = ''
-
-@description('MySQL database name')
-param mysqlDatabaseName string = 'SalesLT'
+@description('The image name for the API container')
+param apiImageName string = ''
 
 var abbrs = loadJsonContent('./abbreviations.json')
 var resourceToken = toLower(uniqueString(subscription().id, environmentName, location))
@@ -58,28 +52,7 @@ module registry './core/host/container-registry.bicep' = {
   }
 }
 
-module mysql './core/database/mysql.bicep' = {
-  name: 'mysql'
-  scope: rg
-  params: {
-    location: location
-    tags: tags
-    serverName: !empty(mysqlServerName) ? mysqlServerName : '${abbrs.dBforMySQLServers}${resourceToken}'
-    databaseName: mysqlDatabaseName
-    administratorLogin: mysqlAdminUsername
-    administratorPassword: mysqlAdminPassword
-  }
-}
 
-module keyVault './core/security/keyvault.bicep' = {
-  name: 'keyvault'
-  scope: rg
-  params: {
-    location: location
-    tags: tags
-    name: '${abbrs.keyVaultVaults}${resourceToken}'
-  }
-}
 
 module containerApps './core/host/container-apps.bicep' = {
   name: 'container-apps'
@@ -102,8 +75,8 @@ module api './app/api.bicep' = {
     name: !empty(apiContainerAppName) ? apiContainerAppName : '${abbrs.appContainerApps}api-${resourceToken}'
     containerAppsEnvironmentName: containerApps.outputs.environmentName
     containerRegistryName: registry.outputs.name
-    mysqlConnectionString: mysql.outputs.connectionString
-    keyVaultName: keyVault.outputs.name
+    mysqlConnectionString: mysqlConnectionString
+    imageName: apiImageName
   }
 }
 
@@ -111,8 +84,9 @@ output AZURE_LOCATION string = location
 output AZURE_RESOURCE_GROUP string = rg.name
 output AZURE_CONTAINER_REGISTRY_ENDPOINT string = registry.outputs.loginServer
 output AZURE_CONTAINER_REGISTRY_NAME string = registry.outputs.name
-output AZURE_KEY_VAULT_ENDPOINT string = keyVault.outputs.endpoint
-output AZURE_KEY_VAULT_NAME string = keyVault.outputs.name
 output API_BASE_URL string = api.outputs.uri
-output MYSQL_SERVER_NAME string = mysql.outputs.serverName
-output MYSQL_DATABASE_NAME string = mysql.outputs.databaseName
+
+// Service-specific outputs for azd
+output SERVICE_API_NAME string = api.outputs.name
+output SERVICE_API_URI string = api.outputs.uri
+output SERVICE_API_IDENTITY_PRINCIPAL_ID string = api.outputs.identityPrincipalId

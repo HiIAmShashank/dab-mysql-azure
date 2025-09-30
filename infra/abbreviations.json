@@ -51,7 +51,7 @@
   "hybridComputeMachines": "arcs-",
   "insightsActionGroups": "ag-",
   "insightsComponents": "appi-",
-  "keyVaultVaults": "kv-",
+  "keyVaultVaults": "kv",
   "kubernetesConnectedClusters": "arck-",
   "kustoClusters": "dec-",
   "loadTesting": "lt-",
